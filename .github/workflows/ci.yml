@@ -180,6 +180,20 @@ jobs:
           python3 scripts/test_deployment_runbook.py
           python3 scripts/test_troubleshooting_guide.py
 
+          - name: Check documentation links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --verbose
+            --no-progress
+            --exclude-mail
+            'docs/**/*.md'
+            'SECURITY.md'
+            'README.md'
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Check version consistency
         run: |
           # Skip "## [Unreleased]": only the newest released version must match lib.rs.
