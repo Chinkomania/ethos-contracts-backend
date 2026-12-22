@@ -252,7 +252,7 @@ Set up the Prometheus/Grafana stack (see [`docs/monitoring-guide.md`](monitoring
 
 ### Maintain an off-chain backup of vault IDs and configuration
 
-Contract state is on-chain but your local record of vault IDs, beneficiary addresses, and check-in schedules should also be backed up off-chain. Use the automation in `scripts/backup_contract_state.sh` (see [#588](../tasks.md)).
+Contract state is on-chain but your local record of vault IDs, beneficiary addresses, and check-in schedules should also be backed up off-chain. Use the automation in `scripts/backup_contract_state.sh` (see [contract state backup](contract-state-backup.md)).
 
 ---
 
