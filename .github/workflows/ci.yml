@@ -118,6 +118,21 @@ jobs:
       - name: Run escrow tests
         run: cargo test --package escrow
 
+  script-lint:
+    name: Script Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Bash syntax check
+        run: bash -n scripts/deploy_mainnet.sh scripts/deploy_testnet.sh scripts/build.sh scripts/test.sh scripts/deploy_utils.sh
+
+      - name: ShellCheck
+        run: shellcheck -x scripts/deploy_mainnet.sh scripts/deploy_testnet.sh scripts/build.sh scripts/test.sh scripts/deploy_utils.sh
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
