@@ -41,6 +41,9 @@ title = "Ethos-Protocol gitleaks config"
   # Postgres credential pair (#688). History is not rewritten,
   # so these commits are allowlisted by SHA. The current tree no longer contains
   # the pair. Anyone who ran that compose file outside a laptop should rotate it.
+  # Rotation status/owner: NOT CONFIRMED; owner Security/Platform maintainers (TBD).
+  # Tracking record: docs/credential-rotation-status.md
+  # Expiry: 2026-06-30 (remove these SHA allowlist entries once rotation is confirmed).
   commits = [
     "d4dfd88a587f8b49a83161a1959e536fda083771",
     "8373192cc47075de678550f7aff6ef88eccc0c98",
