@@ -28,6 +28,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Issue #1149: pin cargo-audit so a new release cannot change audit
+  # behaviour between CI runs. Bump deliberately.
+  CARGO_AUDIT_VERSION: "0.23.0"
 
 jobs:
   ci:
@@ -124,8 +127,18 @@ jobs:
       - name: Run clippy
         run: cargo clippy --package ttl-vault -- -D warnings
 
+      # Issue #1149: cache the installed binary by exact version so a cache hit
+      # skips compiling cargo-audit, and a version bump gets a fresh entry.
+      - name: Cache cargo-audit binary
+        id: cache-cargo-audit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-cargo-audit-bin-${{ env.CARGO_AUDIT_VERSION }}
+
       - name: Install cargo-audit
-        run: cargo install cargo-audit
+        if: steps.cache-cargo-audit.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
 
       - name: Run security audit
         run: cargo audit --deny warnings
