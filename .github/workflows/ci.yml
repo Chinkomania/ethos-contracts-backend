@@ -124,6 +124,20 @@ jobs:
       - name: Run clippy
         run: cargo clippy --package ttl-vault -- -D warnings
 
+      # Issue #1150: build rustdoc for the backend and every workspace crate
+      # with warnings promoted to errors so broken intra-doc links and
+      # undocumented public items fail CI.
+      - name: Build Rustdoc
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --no-deps --locked
+
+      - name: Upload Rustdoc artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rustdoc
+          path: target/doc
+
       - name: Install cargo-audit
         run: cargo install cargo-audit
 
