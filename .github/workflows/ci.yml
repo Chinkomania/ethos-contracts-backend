@@ -30,6 +30,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Issue #1149: pin cargo-audit so a new release cannot change audit
+  # behaviour between CI runs. Bump deliberately.
+  CARGO_AUDIT_VERSION: "0.23.0"
 
 jobs:
   ci:
@@ -114,14 +117,45 @@ jobs:
           TTL_VAULT_WASM_PATH: target/wasm32v1-none/release/ttl_vault.wasm
         run: cargo test --package ttl-vault upgrade_simulation_tests::successful_wasm_upgrade_preserves_initialized_state -- --ignored
 
+      # Escrow authorization, overwrite protection, SBT ownership and TTL
+      # rules (#1083–#1086). The crate is not a ttl-vault dependency, so it
+      # needs its own test run.
+      - name: Run escrow tests
+        run: cargo test --package escrow
+
+  script-lint:
+    name: Script Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Bash syntax check
+        run: bash -n scripts/deploy_mainnet.sh scripts/deploy_testnet.sh scripts/build.sh scripts/test.sh scripts/deploy_utils.sh
+
+      - name: ShellCheck
+        run: shellcheck -x scripts/deploy_mainnet.sh scripts/deploy_testnet.sh scripts/build.sh scripts/test.sh scripts/deploy_utils.sh
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
       - name: Run clippy
         run: cargo clippy --package ttl-vault -- -D warnings
 
+      # Issue #1149: cache the installed binary by exact version so a cache hit
+      # skips compiling cargo-audit, and a version bump gets a fresh entry.
+      - name: Cache cargo-audit binary
+        id: cache-cargo-audit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: ${{ runner.os }}-cargo-audit-bin-${{ env.CARGO_AUDIT_VERSION }}
+
       - name: Install cargo-audit
-        run: cargo install cargo-audit
+        if: steps.cache-cargo-audit.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
 
       - name: Run security audit
         run: cargo audit --deny warnings
@@ -175,6 +209,20 @@ jobs:
           python3 scripts/test_api_docs.py
           python3 scripts/test_deployment_runbook.py
           python3 scripts/test_troubleshooting_guide.py
+
+          - name: Check documentation links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --verbose
+            --no-progress
+            --exclude-mail
+            'docs/**/*.md'
+            'SECURITY.md'
+            'README.md'
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check version consistency
         run: |

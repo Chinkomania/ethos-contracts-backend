@@ -6,7 +6,9 @@ on:
   workflow_dispatch:
 
 env:
-  STELLAR_CLI_VERSION: "25.2.0"
+  # ttl_vault uses soroban-sdk 30, whose build script requires stellar-cli
+  # v30.0.0+ (it refuses to build a contract with an older CLI).
+  STELLAR_CLI_VERSION: "30.1.0"
 
 # Workflow-level default is read-only. The smoke-test job also files and
 # comments on a failure issue (github-script step), so it alone gets

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # ─── Reproducible build pinning ───────────────────────────────────────────────
 # Pinned explicitly (not "stable") so that two builds of the same commit, on
@@ -27,7 +27,8 @@ export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$(pwd)=. -C metadata="
 # Load environment variables from .env if it exists
 if [ -f .env ]; then
   # Use grep/xargs to avoid exporting comments or malformed lines
-  export $(grep -v '^#' .env | xargs)
+  # shellcheck disable=SC2046
+  export $(grep -v '^#' .env | xargs) || true
 fi
 
 # Audit required environment variables
@@ -36,7 +37,7 @@ fi
 REQUIRED_VARS=("STELLAR_NETWORK" "STELLAR_RPC_URL" "REMINDER_EMAIL_API_KEY" "REMINDER_SMS_API_KEY")
 
 for var in "${REQUIRED_VARS[@]}"; do
-  if [ -z "${!var}" ]; then
+  if [ -z "${!var:-}" ]; then
     echo "Warning: Required environment variable '$var' is not set. Check your .env file."
   fi
 done
