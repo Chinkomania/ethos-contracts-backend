@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-value bonus claims are rejected; the unreachable fallback balance guard was removed (#1062)
 
 ### Added
+- Throw typed `ApiError` instances with parsed response bodies for non-2xx
+  TypeScript client responses (#1168).
+- Remove the duplicate reminder-preferences DELETE operation that generated a
+  duplicate TypeScript client method.
 - Publish a standard `st_chg` state-change event from 26 entry points that
   previously emitted nothing. Schema is documented in
   `contracts/ttl_vault/README.md` (#1074).

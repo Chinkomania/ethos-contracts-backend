@@ -313,15 +313,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-    delete:
-      summary: Delete reminder preferences for a vault
-      operationId: deletePreferences
-      tags:
-        - Reminder Preferences
-      responses:
-        '204':
-          description: Reminder preferences deleted
-
   /api/notifications/register:
     post:
       summary: Register a device token for push notifications
