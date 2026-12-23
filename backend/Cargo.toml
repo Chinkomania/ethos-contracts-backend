@@ -28,7 +28,7 @@ tower-http = { version = "0.6", features = ["trace", "cors", "decompression-gzip
 
 # Distributed tracing (#597): OpenTelemetry integration with OTLP export and
 # W3C Trace Context propagation across services.
-opentelemetry = { version = "0.24", features = ["trace"] }
+opentelemetry = { version = "0.33", features = ["trace"] }
 opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
 opentelemetry-otlp = { version = "0.17", features = ["trace", "grpc-tonic"] }
 opentelemetry-semantic-conventions = "0.33"

@@ -1501,7 +1501,7 @@ dependencies = [
  "mockito",
  "once_cell",
  "openssl",
- "opentelemetry 0.24.0",
+ "opentelemetry 0.33.1",
  "opentelemetry-otlp",
  "opentelemetry-semantic-conventions",
  "opentelemetry_sdk 0.33.1",
