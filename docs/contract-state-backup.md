@@ -13,16 +13,29 @@ Soroban contract state lives on-chain and is durable by design. However, an off-
 
 ## Quick start
 
+Backups contain sensitive data (vault owners, beneficiaries and check-in
+history), so every backup is encrypted with [`age`](https://age-encryption.org)
+before it is written to disk. Only the holder of the matching private identity
+can decrypt a backup for restore.
+
+Generate a backup key pair once and keep the private identity offline:
+
+```bash
+age-keygen -o backup-identity.txt
+age-keygen -y backup-identity.txt   # prints the age1... recipient public key
+```
+
 ```bash
 # Testnet backup (default)
-./scripts/backup_contract_state.sh
+BACKUP_AGE_RECIPIENT=age1... ./scripts/backup_contract_state.sh
 
 # Mainnet backup with 90-day retention
 CONTRACT_TTL_VAULT=<contract-id> \
+BACKUP_AGE_RECIPIENT=age1... \
   ./scripts/backup_contract_state.sh --network mainnet --keep 90 --output-dir /mnt/backups/ethos
 
 # Dry run — see what would happen without writing files
-./scripts/backup_contract_state.sh --dry-run
+BACKUP_AGE_RECIPIENT=age1... ./scripts/backup_contract_state.sh --dry-run
 ```
 
 ## Options
@@ -32,6 +45,7 @@ CONTRACT_TTL_VAULT=<contract-id> \
 | `--network <name>` | `testnet` | Stellar network to query |
 | `--output-dir <path>` | `./backups` | Directory to write backup files |
 | `--keep <n>` | `30` | Number of versioned backups to retain |
+| `--recipient <key>` | — | `age` recipient public key used to encrypt the backup |
 | `--verify` | on | Verify the backup after writing |
 | `--no-verify` | — | Skip verification step |
 | `--dry-run` | — | Print what would happen without writing |
@@ -44,6 +58,8 @@ CONTRACT_TTL_VAULT=<contract-id> \
 | `STELLAR_RPC_URL` | Override the RPC endpoint for the chosen network |
 | `BACKUP_OUTPUT_DIR` | Default output directory (overridden by `--output-dir`) |
 | `BACKUP_KEEP` | Default retention count (overridden by `--keep`) |
+| `BACKUP_AGE_RECIPIENT` | `age` recipient public key (required; overridden by `--recipient`) |
+| `BACKUP_AGE_IDENTITY` | Path to an `age` identity file used to verify decryption after writing (optional) |
 
 ## Output format
 
@@ -62,26 +78,36 @@ Each backup is a JSON file with the following envelope:
 }
 ```
 
-A SHA-256 checksum file (`state-<timestamp>.sha256`) is written alongside each backup. The `latest.json` symlink always points to the most recent backup.
+The plaintext JSON envelope is built in a private temporary directory
+(`0700`) and removed immediately after encryption; only the `age` ciphertext
+is persisted. Each backup is written as `state-<timestamp>.json.age`, with a
+SHA-256 checksum over the ciphertext in `state-<timestamp>.sha256`. The backup
+directory is restricted to mode `0700` and backup/checksum files to mode `0600`.
+The `latest.json.age` symlink always points to the most recent encrypted backup.
 
 ```
 backups/
 └── testnet/
-    ├── state-20260927T105500Z.json
+    ├── state-20260927T105500Z.json.age
     ├── state-20260927T105500Z.sha256
-    ├── state-20260926T105500Z.json
+    ├── state-20260926T105500Z.json.age
     ├── state-20260926T105500Z.sha256
-    └── latest.json -> state-20260927T105500Z.json
+    └── latest.json.age -> state-20260927T105500Z.json.age
 ```
 
 ## Verification
 
 After writing, the script verifies:
 
-1. **Checksum integrity** — `sha256sum --check` on the backup file.
-2. **JSON validity** — `jq empty` confirms the file is well-formed.
-3. **Schema version** — confirms `schema_version` is `"1"`.
-4. **Entry count** — logs the number of ledger entries exported.
+1. **Checksum integrity** — `sha256sum --check` on the encrypted backup file.
+2. **Permissions** — confirms the encrypted backup is mode `600`.
+3. **Decryption and JSON validity** — when `BACKUP_AGE_IDENTITY` is set,
+   decrypts the backup with `age`, validates the JSON with `jq`, and confirms
+   the schema version, export timestamp and entry count match the exported
+   payload. Without an identity, the payload is still validated before
+   encryption and a note is printed.
+4. **Schema version** — confirms `schema_version` is `"1"`.
+5. **Entry count** — logs the number of ledger entries exported.
 
 Skip verification with `--no-verify` for performance in high-frequency automation.
 
@@ -96,17 +122,45 @@ State restoration must be done carefully and is a manual process:
 1. Identify the target backup:
    ```bash
    ls -lh backups/mainnet/
-   cat backups/mainnet/latest.json | jq '{exported_at, ledger_sequence, entries: (.entries | length)}'
+   ls -l backups/mainnet/latest.json.age
    ```
 
-2. Verify the checksum:
+2. Verify the checksum of the encrypted file:
    ```bash
    sha256sum --check backups/mainnet/state-<timestamp>.sha256
    ```
 
-3. Inspect the entries to understand what state needs to be re-applied.
+3. Decrypt the backup with the private `age` identity into a private location
+   (for example a `0600` file in a `0700` directory, or directly into a pipe):
+   ```bash
+   age --decrypt --identity backup-identity.txt \
+     --output /dev/shm/state-restored.json \
+     backups/mainnet/state-<timestamp>.json.age
+   chmod 600 /dev/shm/state-restored.json
+   jq '{exported_at, ledger_sequence, entries: (.entries | length)}' \
+     /dev/shm/state-restored.json
+   ```
 
-4. Use `stellar contract invoke` to re-write individual entries as needed, or work with the core team to plan a coordinated restore.
+4. Inspect the entries to understand what state needs to be re-applied.
+
+5. Use `stellar contract invoke` to re-write individual entries as needed, or work with the core team to plan a coordinated restore.
+
+6. Remove the decrypted plaintext file when finished:
+   ```bash
+   shred -u /dev/shm/state-restored.json 2>/dev/null || rm -f /dev/shm/state-restored.json
+   ```
+
+### Restore test
+
+`scripts/test_backup_restore.sh` exercises the full backup → encrypt → verify →
+decrypt → restore flow against a stub `stellar` CLI and ephemeral `age` key
+pair. It asserts that no plaintext JSON remains on disk, that permissions are
+restricted, that the checksum verifies, and that the decrypted payload matches
+the expected state:
+
+```bash
+./scripts/test_backup_restore.sh
+```
 
 > **Important**: Do not blindly replay all entries from a backup into a live contract without understanding the current on-chain state. Always compare the backup against the current ledger state first.
 
@@ -148,6 +202,7 @@ jobs:
         env:
           CONTRACT_TTL_VAULT: ${{ secrets.CONTRACT_TTL_VAULT }}
           STELLAR_RPC_URL: ${{ secrets.STELLAR_RPC_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
         run: |
           ./scripts/backup_contract_state.sh \
             --network mainnet \
@@ -168,7 +223,8 @@ The script requires:
 - `stellar` CLI (Stellar CLI with Soroban support)
 - `jq` (JSON processor)
 - `sha256sum` (part of GNU coreutils)
+- `age` (encryption; `age-keygen` is also needed once to create a key pair)
 
 ---
 
-*Last updated: 2026-09-27*
+*Last updated: 2026-12-23*
