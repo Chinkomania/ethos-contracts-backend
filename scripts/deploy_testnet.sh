@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
+# shellcheck source=scripts/deploy_utils.sh
 source "$(dirname "$0")/deploy_utils.sh"
 
 NETWORK="testnet"
