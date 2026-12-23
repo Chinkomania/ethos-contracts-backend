@@ -1224,7 +1224,9 @@ fn repurchase_releases_expired_remainder_from_liability() {
     let funder = fund_as(&ctx, 1_000);
     let owner = ctx.buy(1, 1_000, YEAR);
     // Pay out 300 so the old coverage has 700 unpaid when it expires.
-    let claim = ctx.client().file_claim(&owner, &1, &300, &evidence(&ctx.env));
+    let claim = ctx
+        .client()
+        .file_claim(&owner, &1, &300, &evidence(&ctx.env));
     ctx.client().process_claim(&ctx.admin, &claim, &true);
     assert_eq!(ctx.client().get_liability(), 700);
 
@@ -1271,7 +1273,8 @@ fn settle_expired_rejects_coverage_with_pending_claim() {
     let ctx = Ctx::new(0);
     fund_as(&ctx, 1_000);
     let owner = ctx.buy(1, 1_000, YEAR);
-    ctx.client().file_claim(&owner, &1, &400, &evidence(&ctx.env));
+    ctx.client()
+        .file_claim(&owner, &1, &400, &evidence(&ctx.env));
 
     ctx.set_time(START + YEAR);
     assert!(ctx.client().try_settle_expired(&1).is_err());

@@ -514,6 +514,8 @@ The required checks to configure in GitHub branch protection settings are:
 |---------------------------------------|-------------------------------------------------------|
 | `Test & Lint / test`                  | All unit tests incl. regression + slice-failover suites |
 | `Test & Lint / wasm-size-check`       | WASM size budget (see [wasm-size-budget.md](wasm-size-budget.md)) |
+| `Escrow Tests`                        | `cargo test -p escrow` (Issue #1147)                  |
+| `Insurance Pool Tests`                | `cargo test -p insurance-pool` (Issue #1147)          |
 
 ### Slice-failover regression coverage
 
