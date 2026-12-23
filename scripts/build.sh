@@ -46,6 +46,8 @@ echo "Building Ethos-Protocol contracts (rustc pinned to ${EXPECTED_RUST_VERSION
 stellar contract build --package ttl-vault
 stellar contract build --package zk-verifier
 stellar contract build --package sbt
+stellar contract build --package escrow
+stellar contract build --package insurance-pool
 echo "Build complete."
 
 # ─── Emit build artifact hashes ───────────────────────────────────────────────
