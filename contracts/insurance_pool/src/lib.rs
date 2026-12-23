@@ -724,9 +724,7 @@ impl InsurancePool {
     }
 
     fn set_outstanding(env: &Env, amount: i128) {
-        env.storage()
-            .instance()
-            .set(&DataKey::Outstanding, &amount);
+        env.storage().instance().set(&DataKey::Outstanding, &amount);
     }
 
     fn capacity_multiple(env: &Env) -> u32 {

@@ -14,7 +14,7 @@
 # See docs/best-practices.md "Coverage Expectations" for the minimum
 # coverage threshold policy.
 
-set -e
+set -euo pipefail
 
 MIN_COVERAGE="${MIN_COVERAGE:-70}"
 COVERAGE_DIR="target/coverage"

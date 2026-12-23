@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 # Shared utility functions for deployment scripts
 #
 # --- Idempotent deploy support (Issue: safe re-run after partial failure) ---
@@ -136,7 +137,7 @@ confirm_force() {
 # Parse contract address from environments.toml for given network
 get_contract_address() {
   local network=$1
-  grep -A 1 "\[${network}\]" environments.toml | grep "contract_ttl_vault" | cut -d'"' -f2
+  grep -A 1 "\[${network}\]" environments.toml | grep "contract_ttl_vault" | cut -d'"' -f2 || true
 }
 
 # Update contract address in environments.toml for given network.
@@ -179,6 +180,6 @@ set_contract_address() {
 confirm() {
   local prompt=$1
   local response
-  read -p "$prompt (yes/no): " response
+  read -r -p "$prompt (yes/no): " response
   [[ "$response" =~ ^[Yy][Ee][Ss]$ ]]
 }

@@ -5,11 +5,10 @@ members = [
     "contracts/ttl_vault",
     "contracts/zk_verifier",
     "contracts/sbt",
-    "contracts/escrow",
+    "contracts/insurance_pool",
     "backend",
 ]
 exclude = [
-    "contracts/insurance_pool",
     "crates/metric-retention",
     "crates/synthetic-monitor",
     "crates/vault-yield",

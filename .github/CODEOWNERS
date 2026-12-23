@@ -1,0 +1,7 @@
+# Code owners for contract, backend, deployment script, and CI workflow paths.
+# Changes to these paths require review from a code owner.
+
+/contracts/            @maugauwi-hash
+/backend/src/          @maugauwi-hash
+/scripts/              @maugauwi-hash
+/.github/workflows/    @maugauwi-hash
