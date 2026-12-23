@@ -138,29 +138,16 @@ error:
 ## Metrics Endpoint Access Control
 
 `/metrics` exposes request counts, latency histograms, and internal route
-names. It is **not** served on the public application router; it is bound to a
-separate internal listener (or, where a separate listener is not available,
-requires a bearer token via the `METRICS_TOKEN` environment variable). Scrapes
-without valid credentials are rejected with `401 Unauthorized`.
+names. It is served on the main backend listener and requires the
+`METRICS_AUTH_TOKEN` bearer token; scrapes without valid credentials are
+rejected with `401 Unauthorized`. Prometheus must use HTTPS with certificate
+verification enabled when connecting to the TLS-terminating ingress or proxy.
+The backend listener itself serves HTTP, so keep the proxy-to-backend
+connection on a trusted, restricted internal network.
 
-**Scrape configuration** (Prometheus):
-
-```yaml
-scrape_configs:
-  - job_name: 'backend-metrics'
-    metrics_path: '/metrics'
-    # Internal listener (preferred): scrape the internal address only.
-    static_configs:
-      - targets: ['127.0.0.1:9090']
-    # If using the token-protected route instead:
-    # authorization:
-    #   type: Bearer
-    #   credentials_file: /etc/prometheus/metrics_token
-```
-
-Operators must ensure the internal listener is not exposed outside the
-cluster/host network, and that `METRICS_TOKEN` (when used) is rotated and
-stored in a secret manager rather than in source control.
+See [`docs/monitoring-guide.md`](monitoring-guide.md#scrape-configuration-and-authentication)
+for the Prometheus configuration, secret-file setup, and certificate
+requirements. The credentials file must not be committed to source control.
 
 ## SQL Query Parameter Binding Policy
 

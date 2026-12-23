@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Scrape backend metrics over certificate-verified HTTPS and require a bearer
+  token from a Prometheus credentials file (#1164).
 - Require vault owner authorisation for `create_vault_snapshot` (#1071).
 - Expire pending admin transfer proposals after 7 days and add
   `cancel_admin_transfer`. A missing proposal timestamp is now an error
