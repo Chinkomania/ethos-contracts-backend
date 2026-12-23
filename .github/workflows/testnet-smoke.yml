@@ -5,6 +5,10 @@ on:
     - cron: '0 2 * * *' # 02:00 UTC nightly
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   STELLAR_CLI_VERSION: "25.2.0"
 
