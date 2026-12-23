@@ -1,5 +1,22 @@
 version: 2
 updates:
+  # Refresh pinned base-image digests as well as image tags. Review Rust tag
+  # changes alongside rust-toolchain.toml to keep the build toolchain aligned.
+  - package-ecosystem: docker
+    directory: "/backend"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+    open-pull-requests-limit: 5
+    assignees:
+      - OxDev-max
+    labels:
+      - dependencies
+      - security
+    commit-message:
+      prefix: "chore(deps):"
+
   - package-ecosystem: cargo
     directory: "/"
     schedule:
