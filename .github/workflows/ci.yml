@@ -4,7 +4,7 @@ name: CI
 # Required CI checks (enforce via GitHub branch-protection → "Require status
 # checks to pass before merging"):
 #
-#   • "Test & Lint / test"              ← cargo test --package ttl-vault
+#   • "Test & Lint / test"              ← cargo test --locked --package ttl-vault
 #                                         runs ALL #[cfg(test)] modules,
 #                                         including regression_tests.rs and
 #                                         slice_failover_tests.rs (Issue #424)
@@ -77,18 +77,18 @@ jobs:
         run: scripts/check_views_read_only.sh
 
       - name: Build crate
-        run: cargo build --package ttl-vault --lib
+        run: cargo build --locked --package ttl-vault --lib
 
       # The backend binary and library must compile from main (#673).
       - name: Build backend
-        run: cargo build --package ethos-protocol-backend
+        run: cargo build --locked --package ethos-protocol-backend
 
       # Issue #964: generate the module reference docs cited by
       # docs/documentation-generation.md. Output is gitignored and
       # regenerated on every CI run.
       - name: Generate module reference docs
         run: |
-          cargo run --package ethos-protocol-backend --bin doc_generator -- \
+          cargo run --locked --package ethos-protocol-backend --bin doc_generator -- \
             --module feature_flags --output docs/generated/feature_flags.md
 
       - name: Install Stellar CLI
@@ -110,18 +110,18 @@ jobs:
       # any test in either file fails.
       - name: Run tests
         id: test
-        run: cargo test --package ttl-vault
+        run: cargo test --locked --package ttl-vault
 
       - name: Simulate contract upgrade
         env:
           TTL_VAULT_WASM_PATH: target/wasm32v1-none/release/ttl_vault.wasm
-        run: cargo test --package ttl-vault upgrade_simulation_tests::successful_wasm_upgrade_preserves_initialized_state -- --ignored
+        run: cargo test --locked --package ttl-vault upgrade_simulation_tests::successful_wasm_upgrade_preserves_initialized_state -- --ignored
 
       # Escrow authorization, overwrite protection, SBT ownership and TTL
       # rules (#1083–#1086). The crate is not a ttl-vault dependency, so it
       # needs its own test run.
       - name: Run escrow tests
-        run: cargo test --package escrow
+        run: cargo test --locked --package escrow
 
   script-lint:
     name: Script Lint
@@ -139,10 +139,10 @@ jobs:
         run: shellcheck -x scripts/deploy_mainnet.sh scripts/deploy_testnet.sh scripts/build.sh scripts/test.sh scripts/deploy_utils.sh
 
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: cargo --locked fmt --all -- --check
 
       - name: Run clippy
-        run: cargo clippy --package ttl-vault -- -D warnings
+        run: cargo clippy --locked --package ttl-vault -- -D warnings
 
       # Issue #1149: cache the installed binary by exact version so a cache hit
       # skips compiling cargo-audit, and a version bump gets a fresh entry.
@@ -158,7 +158,7 @@ jobs:
         run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
 
       - name: Run security audit
-        run: cargo audit --deny warnings
+        run: cargo --locked audit --deny warnings
 
       - name: Scan for secrets with Gitleaks
         # gitleaks/gitleaks-action@v2 now gates organization repos behind a
@@ -245,7 +245,7 @@ jobs:
 
           # Regenerate docs into a scratch location (never overwrite the
           # committed file, so the diff below is meaningful).
-          cargo run --package ttl-vault --bin doc_generator -- \
+          cargo run --locked --package ttl-vault --bin doc_generator -- \
             --output /tmp/api-reference.md
 
           if ! diff -u docs/api-reference.md /tmp/api-reference.md; then
@@ -255,7 +255,7 @@ jobs:
             echo "   The committed docs no longer match the generator's output."
             echo "   Regenerate them locally and commit the result:"
             echo ""
-            echo "     cargo run --package ttl-vault --bin doc_generator -- --output docs/api-reference.md"
+            echo "     cargo run --locked --package ttl-vault --bin doc_generator -- --output docs/api-reference.md"
             echo ""
             echo "   See docs/documentation-generation.md for the full workflow."
             exit 1
