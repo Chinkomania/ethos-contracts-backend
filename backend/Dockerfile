@@ -18,10 +18,11 @@
 # /var/lib/ethos-protocol/ethos-protocol.db, a mounted volume). It refuses to
 # start with DB_PATH=:memory: unless ALLOW_EPHEMERAL_DB=true is set (#690).
 
-ARG RUST_VERSION=1.96.1
+# Keep this Rust tag in sync with rust-toolchain.toml; update its digest together.
+# Multi-platform index digests preserve architecture selection while locking content.
 
 # ── Base: shared toolchain + system deps for building ───────────────────────
-FROM rust:${RUST_VERSION}-slim-bookworm AS base
+FROM rust:1.96.1-slim-bookworm@sha256:e18a79fc84dfcfc3ab5ba72290398a644c135c97eaa881447fddc354ee4701a3 AS base
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc \
         pkg-config \
@@ -45,7 +46,7 @@ COPY backend ./backend
 RUN cargo build --release --package ethos-protocol-backend --locked
 
 # ── Runtime: minimal production image ────────────────────────────────────────
-FROM debian:bookworm-slim AS runtime
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
