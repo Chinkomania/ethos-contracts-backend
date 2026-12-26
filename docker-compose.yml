@@ -18,8 +18,11 @@ services:
       # SQLite file on the named volume below. Survives `docker compose down`
       # (use `down -v` to delete it).
       DB_PATH: /var/lib/ethos-protocol/ethos-protocol.db
+    # Loopback only by default, matching Redis, so the backend is not reachable
+    # from other hosts. To expose it deliberately, put a reverse proxy in front
+    # of it or pass an explicit Compose override file (see README.md).
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       redis:
         condition: service_healthy

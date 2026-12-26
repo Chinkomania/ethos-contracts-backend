@@ -105,6 +105,46 @@ export interface ClientOptions {
   timeoutMs?: number;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseErrorBody(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    if (error instanceof SyntaxError) return text;
+    throw error;
+  }
+}
+
+function errorMessage(body: unknown, status: number): string {
+  if (isRecord(body)) {
+    if (typeof body.message === "string") return body.message;
+    if (typeof body.error === "string") return body.error;
+  }
+  if (typeof body === "string" && body) return body;
+  return \`HTTP request failed with status \${status}\`;
+}
+
+function errorCode(body: unknown, status: number): string {
+  if (isRecord(body) && typeof body.code === "string") return body.code;
+  return \`http_\${status}\`;
+}
+
+/** Error for a non-2xx API response; body contains parsed JSON, text, or null. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly body: unknown,
+  ) {
+    super(errorMessage(body, status));
+    this.name = "ApiError";
+  }
+}
+
 export class EthosApiClient {
   readonly baseUrl: string;
   readonly timeoutMs: number;
@@ -117,41 +157,19 @@ export class EthosApiClient {
   }
 
   private async request(url: string, method: string, body: unknown, init?: RequestInit): Promise<Response> {
-    const { headers: callerHeaders, signal: callerSignal, ...rest } = init ?? {};
+    const { headers: callerHeaders, ...rest } = init ?? {};
     const headers = new Headers({ "content-type": "application/json" });
     if (this.token) headers.set("authorization", \`Bearer \${this.token}\`);
     new Headers(callerHeaders).forEach((value, key) => headers.set(key, value));
-
-    const controller = new AbortController();
-    const onCallerAbort = () => controller.abort(callerSignal?.reason);
-    if (callerSignal) {
-      if (callerSignal.aborted) {
-        controller.abort(callerSignal.reason);
-      } else {
-        callerSignal.addEventListener("abort", onCallerAbort, { once: true });
-      }
-    }
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (!controller.signal.aborted && this.timeoutMs > 0) {
-      timer = setTimeout(() => {
-        controller.abort(new DOMException("Request timed out after " + this.timeoutMs + "ms", "TimeoutError"));
-      }, this.timeoutMs);
-      (timer as unknown as { unref?: () => void }).unref?.();
-    }
-
-    try {
-      return await fetch(url, {
-        ...rest,
-        method,
-        headers,
-        signal: controller.signal,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-      callerSignal?.removeEventListener("abort", onCallerAbort);
-    }
+    const response = await fetch(url, {
+      ...rest,
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.ok) return response;
+    const errorBody = parseErrorBody(await response.text());
+    throw new ApiError(response.status, errorCode(errorBody, response.status), errorBody);
   }
 
 ${ops.map(renderMethod).join("\n\n")}

@@ -5,6 +5,10 @@ on:
     - cron: '0 2 * * *' # 02:00 UTC nightly
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   # ttl_vault uses soroban-sdk 30, whose build script requires stellar-cli
   # v30.0.0+ (it refuses to build a contract with an older CLI).
