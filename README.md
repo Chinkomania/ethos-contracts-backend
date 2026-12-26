@@ -70,10 +70,31 @@ docker-compose up -d
 ```
 
 This will start:
-- **Backend** on `localhost:3000`, with its SQLite database on the `ethos_data` volume (see [ADR-0006](docs/adr/0006-sqlite-backend-storage.md))
-- **Stellar Quickstart** on `localhost:8000`
+- **Backend** on `127.0.0.1:3000` (loopback only by default), with its SQLite database on the `ethos_data` volume (see [ADR-0006](docs/adr/0006-sqlite-backend-storage.md))
+- **Redis** on `127.0.0.1:6379` (loopback only by default)
+- **Stellar Quickstart** on the internal Compose network
 
 The `docker-compose.override.yml` configures development-specific settings (standalone Stellar, loose auth, mounted volumes).
+
+#### Exposing the Backend Deliberately
+
+By default, `docker-compose.yml` binds the backend to `127.0.0.1:3000:3000` so it is not exposed on all host network interfaces. If you need to expose it externally:
+
+- **Recommended (production):** Keep the loopback binding and terminate TLS with a reverse proxy (e.g. Nginx, Caddy, or Traefik) forwarding to `127.0.0.1:3000` or the `backend:3000` service on the Compose network.
+- **Direct host exposure (e.g. LAN testing):** Create an explicit Compose override file (such as `docker-compose.expose.yml`) that overrides `ports`:
+
+  ```yaml
+  services:
+    backend:
+      ports: !override
+        - "0.0.0.0:3000:3000"
+  ```
+
+  Then run:
+
+  ```bash
+  docker compose -f docker-compose.yml -f docker-compose.expose.yml up -d
+  ```
 
 The backend stores all data in a single SQLite file set by `DB_PATH` (default `/var/lib/ethos-protocol/ethos-protocol.db`). Set `ALLOW_EPHEMERAL_DB=true` only if you want `DB_PATH=:memory:`, which loses data on restart.
 
