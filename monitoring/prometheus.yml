@@ -1,10 +1,11 @@
 # Prometheus scrape configuration for Ethos-Protocol.
 #
-# Scrapes the backend's Prometheus text-exposition endpoint (rendered by
-# backend/src/metrics.rs and backend/src/custom_metrics.rs).
+# Scrapes the backend's Prometheus text-exposition endpoint through a
+# TLS-terminating ingress/proxy (rendered by backend/src/metrics.rs and
+# backend/src/custom_metrics.rs). The backend listener itself serves HTTP.
 #
 # Usage:
-#   prometheus --config.file=monitoring/prometheus.yml
+#   prometheus --config.file=monitoring/prometheus.yml --config.expand-env
 
 global:
   scrape_interval: 15s
@@ -23,10 +24,16 @@ alerting:
 
 scrape_configs:
   - job_name: ethos-backend-api
+    scheme: https
     metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics_token
+    tls_config:
+      insecure_skip_verify: false
     static_configs:
       - targets:
-          - "${BACKEND_HOST:-localhost}:${BACKEND_PORT:-8080}"
+          - "${BACKEND_HOST}:${BACKEND_PORT}"
         labels:
           service: ethos-backend
-          env: "${DEPLOY_ENV:-development}"
+          env: "${DEPLOY_ENV}"
